@@ -1630,6 +1630,408 @@ scriptsTab:CreateButton({ Name = "Server Finder", Callback = function()
     loadstring(game:HttpGet("https://raw.githubusercontent.com/MaxproGlitcher/Server_Finder_Deluxe_Back_Up/refs/heads/main/.luau"))()
 end })
 
+scriptsTab:CreateSection({ Name = "Trolling" })
+
+scriptsTab:CreateButton({ Name = "Trolling Hub", Callback = function() 
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/yofriendfromschool1/Sky-Hub/main/FE%20Trolling%20GUI.luau"))()
+end })
+
+scriptsTab:CreateButton({ Name = "Dropkick Fling", Callback = function() 
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/platinww/CrustyMain/refs/heads/main/universal/DropKick.lua"))() 
+end })
+
+scriptsTab:CreateButton({ Name = "Fling Gui 1", Callback = function() 
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/sypcerr/scripts/refs/heads/main/UFGUI", true))() 
+end })
+
+scriptsTab:CreateButton({ Name = "Fling Gui 2", Callback = function() 
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/GoldenCheats/natural-disaster-script/refs/heads/main/NATURAL%20DISASTER%20FLING%20V2"))()
+end })
+
+scriptsTab:CreateButton({ Name = "Spy Script", Callback = function() 
+    loadstring(game:HttpGet("https://gist.githubusercontent.com/DEVADMINENGINE/9bb547b158bc241a29a14bd43139a7aa/raw/7d7aff0bc1ff69be2b7e8bca848dfbb843399c91/dev%2520spyer"))()
+end })
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+local selectedTargetString = "All Players"
+local FlingToggleElement = nil
+local flingEnabled = false
+local flingSession = 0
+
+local PlayerDropdown = scriptsTab:CreateDropdown({
+    Name = "Select Target",
+    Options = {"All Players"},
+    CurrentOption = {"All Players"},
+    MultipleOptions = false,
+    Callback = function(selectedOption)
+        if type(selectedOption) == "table" then
+            selectedTargetString = selectedOption[1] or "All Players"
+        else
+            selectedTargetString = selectedOption or "All Players"
+        end
+
+        print("Target updated: " .. tostring(selectedTargetString))
+    end,
+})
+
+local function UpdatePlayerDropdown()
+    local playerList = {"All Players"}
+
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer then
+            table.insert(
+                playerList,
+                player.DisplayName .. " (@" .. player.Name .. ")"
+            )
+        end
+    end
+
+    PlayerDropdown:Refresh(playerList)
+end
+
+UpdatePlayerDropdown()
+
+Players.PlayerAdded:Connect(UpdatePlayerDropdown)
+Players.PlayerRemoving:Connect(UpdatePlayerDropdown)
+
+local function GetPlayerFromTargetString(targetStr)
+    if not targetStr or targetStr == "All Players" then
+        return nil
+    end
+
+    local username = string.match(tostring(targetStr), "@([%w_]+)")
+
+    if username then
+        return Players:FindFirstChild(username)
+    end
+
+    return nil
+end
+
+local function StopFling()
+    flingEnabled = false
+    flingSession += 1
+
+    if FlingToggleElement then
+        FlingToggleElement:Set(false)
+    end
+
+    print("Fling disabled.")
+end
+
+LocalPlayer.CharacterAdded:Connect(function()
+    task.wait()
+    StopFling()
+    print("Character respawned - Fling automatically disabled.")
+end)
+
+FlingToggleElement = scriptsTab:CreateToggle({
+    Name = "Fling Target",
+    Flag = "FlingTargetToggle",
+    CurrentValue = false,
+    Callback = function(Value)
+        flingEnabled = Value
+
+        if not flingEnabled then
+            flingSession += 1
+            return
+        end
+
+        flingSession += 1
+        local thisSession = flingSession
+
+        local originalCFrame = nil
+        local startingChar = LocalPlayer.Character
+        local startingHRP = startingChar
+            and (
+                startingChar:FindFirstChild("HumanoidRootPart")
+                or startingChar.PrimaryPart
+            )
+
+        if startingHRP then
+            originalCFrame = startingHRP.CFrame
+        end
+
+        print("Teleport Fling activated!")
+
+        task.spawn(function()
+            local collisionConnection = nil
+            local spinAngle = 0
+
+            local fakeSeat = Instance.new("Seat")
+            fakeSeat.Size = Vector3.new(1, 1, 1)
+            fakeSeat.Transparency = 1
+            fakeSeat.CanCollide = false
+            fakeSeat.Anchored = true
+            fakeSeat.Parent = workspace
+
+            collisionConnection = RunService.Stepped:Connect(function()
+                if not flingEnabled or thisSession ~= flingSession then
+                    return
+                end
+
+                local myChar = LocalPlayer.Character
+                local myHRP = myChar
+                    and (
+                        myChar:FindFirstChild("HumanoidRootPart")
+                        or myChar.PrimaryPart
+                    )
+
+                local myHum = myChar
+                    and myChar:FindFirstChildOfClass("Humanoid")
+
+                if myChar then
+                    for _, part in ipairs(myChar:GetChildren()) do
+                        if part:IsA("BasePart") then
+                            part.CanCollide = false
+                        end
+                    end
+
+                    if myHum then
+                        myHum.PlatformStand = false
+
+                        if not myHum.Sit then
+                            myHum.Sit = true
+
+                            if fakeSeat.Parent then
+                                fakeSeat:Sit(myHum)
+                            end
+                        end
+                    end
+
+                    if myHRP then
+                        myHRP.Velocity = Vector3.zero
+                        myHRP.AssemblyLinearVelocity = Vector3.zero
+                    end
+                end
+            end)
+
+            while flingEnabled and thisSession == flingSession do
+                local myChar = LocalPlayer.Character
+                local myHRP = myChar
+                    and (
+                        myChar:FindFirstChild("HumanoidRootPart")
+                        or myChar.PrimaryPart
+                    )
+
+                if not myHRP then
+                    break
+                end
+
+                spinAngle = (spinAngle + 120) % 360
+
+                local rotationOffset =
+                    CFrame.Angles(0, math.rad(spinAngle), 0)
+
+                if selectedTargetString == "All Players"
+                    or tostring(selectedTargetString):find("All Players") then
+
+                    for _, player in ipairs(Players:GetPlayers()) do
+                        if player ~= LocalPlayer
+                            and flingEnabled
+                            and thisSession == flingSession then
+
+                            local targetCharacter = player.Character
+
+                            local targetHRP = targetCharacter
+                                and (
+                                    targetCharacter:FindFirstChild("HumanoidRootPart")
+                                    or targetCharacter.PrimaryPart
+                                )
+
+                            local targetHum = targetCharacter
+                                and targetCharacter:FindFirstChildOfClass("Humanoid")
+
+                            if targetHRP and targetHum and targetHum.Health > 0 then
+                                local start = os.clock()
+                                local lastPosition = targetHRP.Position
+
+                                while os.clock() - start < 1.2
+                                    and flingEnabled
+                                    and thisSession == flingSession
+                                    and targetHRP.Parent do
+
+                                    spinAngle = (spinAngle + 120) % 360
+
+                                    rotationOffset =
+                                        CFrame.Angles(
+                                            0,
+                                            math.rad(spinAngle),
+                                            0
+                                        )
+
+                                    local trueVelocity =
+                                        (targetHRP.Position - lastPosition) / 0.02
+
+                                    lastPosition = targetHRP.Position
+
+                                    local trajectoryIntercept =
+                                        trueVelocity * 0.05
+
+                                    local finalCFrame =
+                                        (targetHRP.CFrame + trajectoryIntercept)
+                                        * rotationOffset
+
+                                    if fakeSeat.Parent then
+                                        fakeSeat.CFrame = finalCFrame
+                                    end
+
+                                    if myHRP.Parent then
+                                        myHRP.CFrame = finalCFrame
+                                        myHRP.RotVelocity =
+                                            Vector3.new(0, 200000, 0)
+                                    end
+
+                                    local distance =
+                                        (myHRP.Position - targetHRP.Position).Magnitude
+
+                                    if distance > 25
+                                        or targetHRP.AssemblyLinearVelocity.Magnitude > 250 then
+                                        break
+                                    end
+
+                                    task.wait(0.02)
+                                end
+                            end
+                        end
+                    end
+
+                    if thisSession == flingSession then
+                        StopFling()
+                    end
+
+                    break
+                else
+                    local targetPlayer =
+                        GetPlayerFromTargetString(selectedTargetString)
+
+                    local targetHRP = targetPlayer
+                        and targetPlayer.Character
+                        and (
+                            targetPlayer.Character:FindFirstChild("HumanoidRootPart")
+                            or targetPlayer.Character.PrimaryPart
+                        )
+
+                    local targetHum = targetPlayer
+                        and targetPlayer.Character
+                        and targetPlayer.Character:FindFirstChildOfClass("Humanoid")
+
+                    if targetHRP and targetHum and targetHum.Health > 0 then
+                        local start = os.clock()
+                        local lastPosition = targetHRP.Position
+
+                        while os.clock() - start < 2.0
+                            and flingEnabled
+                            and thisSession == flingSession
+                            and targetHRP.Parent do
+
+                            spinAngle = (spinAngle + 120) % 360
+
+                            rotationOffset =
+                                CFrame.Angles(
+                                    0,
+                                    math.rad(spinAngle),
+                                    0
+                                )
+
+                            local trueVelocity =
+                                (targetHRP.Position - lastPosition) / 0.02
+
+                            lastPosition = targetHRP.Position
+
+                            local trajectoryIntercept =
+                                trueVelocity * 0.05
+
+                            local finalCFrame =
+                                (targetHRP.CFrame + trajectoryIntercept)
+                                * rotationOffset
+
+                            if fakeSeat.Parent then
+                                fakeSeat.CFrame = finalCFrame
+                            end
+
+                            if myHRP.Parent then
+                                myHRP.CFrame = finalCFrame
+                                myHRP.RotVelocity =
+                                    Vector3.new(0, 200000, 0)
+                            end
+
+                            local distance =
+                                (myHRP.Position - targetHRP.Position).Magnitude
+
+                            if distance > 25
+                                or targetHRP.AssemblyLinearVelocity.Magnitude > 250 then
+                                break
+                            end
+
+                            task.wait(0.02)
+                        end
+
+                        if thisSession == flingSession then
+                            StopFling()
+                        end
+
+                        break
+                    end
+                end
+
+                task.wait(0.01)
+            end
+
+            if fakeSeat then
+                fakeSeat:Destroy()
+            end
+
+            if collisionConnection then
+                collisionConnection:Disconnect()
+            end
+
+            task.wait(0.05)
+
+            local myChar = LocalPlayer.Character
+            local myHum = myChar
+                and myChar:FindFirstChildOfClass("Humanoid")
+
+            if myHum then
+                myHum.Sit = false
+            end
+
+            if myChar then
+                for _, part in ipairs(myChar:GetChildren()) do
+                    if part:IsA("BasePart")
+                        and part.Name ~= "HumanoidRootPart" then
+
+                        part.CanCollide = true
+                    end
+                end
+            end
+
+            if originalCFrame
+                and myChar
+                and thisSession == flingSession then
+
+                local hrp =
+                    myChar:FindFirstChild("HumanoidRootPart")
+                    or myChar.PrimaryPart
+
+                if hrp then
+                    hrp.CFrame = originalCFrame
+                    hrp.RotVelocity = Vector3.zero
+                    hrp.Velocity = Vector3.zero
+                    hrp.AssemblyLinearVelocity = Vector3.zero
+                    hrp.AssemblyAngularVelocity = Vector3.zero
+                end
+            end
+
+            print("Teleport Fling stopped cleanly.")
+        end)
+    end,
+})
+
+
 local requireTab = window:CreateTab({ Name = "Require Scripts", Icon = 0 })
 
 requireTab:CreateSection({ Name = "Scripts" })
@@ -1996,409 +2398,6 @@ end })
 hubsTab:CreateButton({ Name = "Zerohub.cc", Callback = function() 
     loadstring(game:HttpGet("https://loader.zerohub.cc/"))()
 end })
-
-local trollingTab = window:CreateTab({ Name = "Trolling", Icon = 0 })
-
-trollingTab:CreateSection({ Name = "Trolling" })
-
-trollingTab:CreateButton({ Name = "Trolling Hub", Callback = function() 
-    loadstring(game:HttpGet("https://raw.githubusercontent.com/yofriendfromschool1/Sky-Hub/main/FE%20Trolling%20GUI.luau"))()
-end })
-
-trollingTab:CreateButton({ Name = "Dropkick Fling", Callback = function() 
-    loadstring(game:HttpGet("https://raw.githubusercontent.com/platinww/CrustyMain/refs/heads/main/universal/DropKick.lua"))() 
-end })
-
-trollingTab:CreateButton({ Name = "Fling Gui 1", Callback = function() 
-    loadstring(game:HttpGet("https://raw.githubusercontent.com/sypcerr/scripts/refs/heads/main/UFGUI", true))() 
-end })
-
-trollingTab:CreateButton({ Name = "Fling Gui 2", Callback = function() 
-    loadstring(game:HttpGet("https://raw.githubusercontent.com/GoldenCheats/natural-disaster-script/refs/heads/main/NATURAL%20DISASTER%20FLING%20V2"))()
-end })
-
-trollingTab:CreateButton({ Name = "Spy Script", Callback = function() 
-    loadstring(game:HttpGet("https://gist.githubusercontent.com/DEVADMINENGINE/9bb547b158bc241a29a14bd43139a7aa/raw/7d7aff0bc1ff69be2b7e8bca848dfbb843399c91/dev%2520spyer"))()
-end })
-
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local LocalPlayer = Players.LocalPlayer
-
-local selectedTargetString = "All Players"
-local FlingToggleElement = nil
-local flingEnabled = false
-local flingSession = 0
-
-local PlayerDropdown = trollingTab:CreateDropdown({
-    Name = "Select Target",
-    Options = {"All Players"},
-    CurrentOption = {"All Players"},
-    MultipleOptions = false,
-    Callback = function(selectedOption)
-        if type(selectedOption) == "table" then
-            selectedTargetString = selectedOption[1] or "All Players"
-        else
-            selectedTargetString = selectedOption or "All Players"
-        end
-
-        print("Target updated: " .. tostring(selectedTargetString))
-    end,
-})
-
-local function UpdatePlayerDropdown()
-    local playerList = {"All Players"}
-
-    for _, player in ipairs(Players:GetPlayers()) do
-        if player ~= LocalPlayer then
-            table.insert(
-                playerList,
-                player.DisplayName .. " (@" .. player.Name .. ")"
-            )
-        end
-    end
-
-    PlayerDropdown:Refresh(playerList)
-end
-
-UpdatePlayerDropdown()
-
-Players.PlayerAdded:Connect(UpdatePlayerDropdown)
-Players.PlayerRemoving:Connect(UpdatePlayerDropdown)
-
-local function GetPlayerFromTargetString(targetStr)
-    if not targetStr or targetStr == "All Players" then
-        return nil
-    end
-
-    local username = string.match(tostring(targetStr), "@([%w_]+)")
-
-    if username then
-        return Players:FindFirstChild(username)
-    end
-
-    return nil
-end
-
-local function StopFling()
-    flingEnabled = false
-    flingSession += 1
-
-    if FlingToggleElement then
-        FlingToggleElement:Set(false)
-    end
-
-    print("Fling disabled.")
-end
-
-LocalPlayer.CharacterAdded:Connect(function()
-    task.wait()
-    StopFling()
-    print("Character respawned - Fling automatically disabled.")
-end)
-
-FlingToggleElement = trollingTab:CreateToggle({
-    Name = "Fling Target",
-    Flag = "FlingTargetToggle",
-    CurrentValue = false,
-    Callback = function(Value)
-        flingEnabled = Value
-
-        if not flingEnabled then
-            flingSession += 1
-            return
-        end
-
-        flingSession += 1
-        local thisSession = flingSession
-
-        local originalCFrame = nil
-        local startingChar = LocalPlayer.Character
-        local startingHRP = startingChar
-            and (
-                startingChar:FindFirstChild("HumanoidRootPart")
-                or startingChar.PrimaryPart
-            )
-
-        if startingHRP then
-            originalCFrame = startingHRP.CFrame
-        end
-
-        print("Teleport Fling activated!")
-
-        task.spawn(function()
-            local collisionConnection = nil
-            local spinAngle = 0
-
-            local fakeSeat = Instance.new("Seat")
-            fakeSeat.Size = Vector3.new(1, 1, 1)
-            fakeSeat.Transparency = 1
-            fakeSeat.CanCollide = false
-            fakeSeat.Anchored = true
-            fakeSeat.Parent = workspace
-
-            collisionConnection = RunService.Stepped:Connect(function()
-                if not flingEnabled or thisSession ~= flingSession then
-                    return
-                end
-
-                local myChar = LocalPlayer.Character
-                local myHRP = myChar
-                    and (
-                        myChar:FindFirstChild("HumanoidRootPart")
-                        or myChar.PrimaryPart
-                    )
-
-                local myHum = myChar
-                    and myChar:FindFirstChildOfClass("Humanoid")
-
-                if myChar then
-                    for _, part in ipairs(myChar:GetChildren()) do
-                        if part:IsA("BasePart") then
-                            part.CanCollide = false
-                        end
-                    end
-
-                    if myHum then
-                        myHum.PlatformStand = false
-
-                        if not myHum.Sit then
-                            myHum.Sit = true
-
-                            if fakeSeat.Parent then
-                                fakeSeat:Sit(myHum)
-                            end
-                        end
-                    end
-
-                    if myHRP then
-                        myHRP.Velocity = Vector3.zero
-                        myHRP.AssemblyLinearVelocity = Vector3.zero
-                    end
-                end
-            end)
-
-            while flingEnabled and thisSession == flingSession do
-                local myChar = LocalPlayer.Character
-                local myHRP = myChar
-                    and (
-                        myChar:FindFirstChild("HumanoidRootPart")
-                        or myChar.PrimaryPart
-                    )
-
-                if not myHRP then
-                    break
-                end
-
-                spinAngle = (spinAngle + 120) % 360
-
-                local rotationOffset =
-                    CFrame.Angles(0, math.rad(spinAngle), 0)
-
-                if selectedTargetString == "All Players"
-                    or tostring(selectedTargetString):find("All Players") then
-
-                    for _, player in ipairs(Players:GetPlayers()) do
-                        if player ~= LocalPlayer
-                            and flingEnabled
-                            and thisSession == flingSession then
-
-                            local targetCharacter = player.Character
-
-                            local targetHRP = targetCharacter
-                                and (
-                                    targetCharacter:FindFirstChild("HumanoidRootPart")
-                                    or targetCharacter.PrimaryPart
-                                )
-
-                            local targetHum = targetCharacter
-                                and targetCharacter:FindFirstChildOfClass("Humanoid")
-
-                            if targetHRP and targetHum and targetHum.Health > 0 then
-                                local start = os.clock()
-                                local lastPosition = targetHRP.Position
-
-                                while os.clock() - start < 1.2
-                                    and flingEnabled
-                                    and thisSession == flingSession
-                                    and targetHRP.Parent do
-
-                                    spinAngle = (spinAngle + 120) % 360
-
-                                    rotationOffset =
-                                        CFrame.Angles(
-                                            0,
-                                            math.rad(spinAngle),
-                                            0
-                                        )
-
-                                    local trueVelocity =
-                                        (targetHRP.Position - lastPosition) / 0.02
-
-                                    lastPosition = targetHRP.Position
-
-                                    local trajectoryIntercept =
-                                        trueVelocity * 0.05
-
-                                    local finalCFrame =
-                                        (targetHRP.CFrame + trajectoryIntercept)
-                                        * rotationOffset
-
-                                    if fakeSeat.Parent then
-                                        fakeSeat.CFrame = finalCFrame
-                                    end
-
-                                    if myHRP.Parent then
-                                        myHRP.CFrame = finalCFrame
-                                        myHRP.RotVelocity =
-                                            Vector3.new(0, 200000, 0)
-                                    end
-
-                                    local distance =
-                                        (myHRP.Position - targetHRP.Position).Magnitude
-
-                                    if distance > 25
-                                        or targetHRP.AssemblyLinearVelocity.Magnitude > 250 then
-                                        break
-                                    end
-
-                                    task.wait(0.02)
-                                end
-                            end
-                        end
-                    end
-
-                    if thisSession == flingSession then
-                        StopFling()
-                    end
-
-                    break
-                else
-                    local targetPlayer =
-                        GetPlayerFromTargetString(selectedTargetString)
-
-                    local targetHRP = targetPlayer
-                        and targetPlayer.Character
-                        and (
-                            targetPlayer.Character:FindFirstChild("HumanoidRootPart")
-                            or targetPlayer.Character.PrimaryPart
-                        )
-
-                    local targetHum = targetPlayer
-                        and targetPlayer.Character
-                        and targetPlayer.Character:FindFirstChildOfClass("Humanoid")
-
-                    if targetHRP and targetHum and targetHum.Health > 0 then
-                        local start = os.clock()
-                        local lastPosition = targetHRP.Position
-
-                        while os.clock() - start < 2.0
-                            and flingEnabled
-                            and thisSession == flingSession
-                            and targetHRP.Parent do
-
-                            spinAngle = (spinAngle + 120) % 360
-
-                            rotationOffset =
-                                CFrame.Angles(
-                                    0,
-                                    math.rad(spinAngle),
-                                    0
-                                )
-
-                            local trueVelocity =
-                                (targetHRP.Position - lastPosition) / 0.02
-
-                            lastPosition = targetHRP.Position
-
-                            local trajectoryIntercept =
-                                trueVelocity * 0.05
-
-                            local finalCFrame =
-                                (targetHRP.CFrame + trajectoryIntercept)
-                                * rotationOffset
-
-                            if fakeSeat.Parent then
-                                fakeSeat.CFrame = finalCFrame
-                            end
-
-                            if myHRP.Parent then
-                                myHRP.CFrame = finalCFrame
-                                myHRP.RotVelocity =
-                                    Vector3.new(0, 200000, 0)
-                            end
-
-                            local distance =
-                                (myHRP.Position - targetHRP.Position).Magnitude
-
-                            if distance > 25
-                                or targetHRP.AssemblyLinearVelocity.Magnitude > 250 then
-                                break
-                            end
-
-                            task.wait(0.02)
-                        end
-
-                        if thisSession == flingSession then
-                            StopFling()
-                        end
-
-                        break
-                    end
-                end
-
-                task.wait(0.01)
-            end
-
-            if fakeSeat then
-                fakeSeat:Destroy()
-            end
-
-            if collisionConnection then
-                collisionConnection:Disconnect()
-            end
-
-            task.wait(0.05)
-
-            local myChar = LocalPlayer.Character
-            local myHum = myChar
-                and myChar:FindFirstChildOfClass("Humanoid")
-
-            if myHum then
-                myHum.Sit = false
-            end
-
-            if myChar then
-                for _, part in ipairs(myChar:GetChildren()) do
-                    if part:IsA("BasePart")
-                        and part.Name ~= "HumanoidRootPart" then
-
-                        part.CanCollide = true
-                    end
-                end
-            end
-
-            if originalCFrame
-                and myChar
-                and thisSession == flingSession then
-
-                local hrp =
-                    myChar:FindFirstChild("HumanoidRootPart")
-                    or myChar.PrimaryPart
-
-                if hrp then
-                    hrp.CFrame = originalCFrame
-                    hrp.RotVelocity = Vector3.zero
-                    hrp.Velocity = Vector3.zero
-                    hrp.AssemblyLinearVelocity = Vector3.zero
-                    hrp.AssemblyAngularVelocity = Vector3.zero
-                end
-            end
-
-            print("Teleport Fling stopped cleanly.")
-        end)
-    end,
-})
 
 local Animationstab = window:CreateTab({ name = "Animations", icon = 0 })
 
