@@ -1338,6 +1338,10 @@ scriptsTab:CreateButton({ Name = "Ak Admin", Callback = function()
     loadstring(game:HttpGet("https://absent.wtf/AKADMIN.lua"))()
 end })
 
+scriptsTab:CreateButton({ Name = "Infinite Yield Remake", Callback = function() 
+    loadstring(game:HttpGet("https://github.com/tlredz/iy-remake/releases/latest/download/compiled.luau"))()
+end })
+
 scriptsTab:CreateButton({ Name = "Capy Admin Panel", Callback = function() 
     loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-Capygg-UNIVERSAL-Admin-v3-238140"))()
 end })
